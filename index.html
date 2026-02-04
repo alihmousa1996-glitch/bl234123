@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Shipping Manager - Container & RoRo</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <h1>🚗 Car Shipping Manager</h1>
+                <p>Container & RoRo Logistics System</p>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="exportData()">📥 Export Data</button>
+                <button class="btn btn-secondary" onclick="importData()">📤 Import Data</button>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">
+                📊 Dashboard
+            </button>
+            <button class="tab-btn" data-tab="new-booking" onclick="switchTab('new-booking')">
+                ➕ New Booking
+            </button>
+            <button class="tab-btn" data-tab="bookings" onclick="switchTab('bookings')">
+                📦 All Bookings <span id="booking-count" class="badge">0</span>
+            </button>
+            <button class="tab-btn" data-tab="calculator" onclick="switchTab('calculator')">
+                💰 Cost Calculator
+            </button>
+            <button class="tab-btn" data-tab="vehicles" onclick="switchTab('vehicles')">
+                🚙 Vehicle Database
+            </button>
+        </nav>
+
+        <!-- Tab Content -->
+        <div class="tab-content">
+            
+            <!-- Dashboard Tab -->
+            <div id="dashboard-tab" class="tab-pane active">
+                <h2>📊 Dashboard Overview</h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">📦</div>
+                        <div class="stat-info">
+                            <h3 id="total-bookings">0</h3>
+                            <p>Total Bookings</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🚗</div>
+                        <div class="stat-info">
+                            <h3 id="total-vehicles">0</h3>
+                            <p>Total Vehicles</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">🚢</div>
+                        <div class="stat-info">
+                            <h3 id="roro-count">0</h3>
+                            <p>RoRo Shipments</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📦</div>
+                        <div class="stat-info">
+                            <h3 id="container-count">0</h3>
+                            <p>Container Shipments</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-sections">
+                    <div class="dashboard-section">
+                        <h3>Recent Bookings</h3>
+                        <div id="recent-bookings" class="recent-list">
+                            <p class="empty-state">No bookings yet. Create your first booking!</p>
+                        </div>
+                    </div>
+                    
+                    <div class="dashboard-section">
+                        <h3>Quick Stats</h3>
+                        <div class="quick-stats">
+                            <div class="quick-stat-item">
+                                <span class="label">Average Cost per Vehicle:</span>
+                                <span class="value" id="avg-cost">$0</span>
+                            </div>
+                            <div class="quick-stat-item">
+                                <span class="label">Most Used Method:</span>
+                                <span class="value" id="most-used-method">N/A</span>
+                            </div>
+                            <div class="quick-stat-item">
+                                <span class="label">Most Popular Destination:</span>
+                                <span class="value" id="popular-destination">N/A</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- New Booking Tab -->
+            <div id="new-booking-tab" class="tab-pane">
+                <h2>➕ Create New Booking</h2>
+                
+                <form id="booking-form" class="booking-form">
+                    <!-- Booking Information -->
+                    <div class="form-section">
+                        <h3>Booking Information</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Booking Number *</label>
+                                <input type="text" id="booking-number" required placeholder="e.g., BK-2026-001">
+                            </div>
+                            <div class="form-group">
+                                <label>Booking Date *</label>
+                                <input type="date" id="booking-date" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Shipping Method *</label>
+                                <select id="shipping-method" required onchange="updateShippingOptions()">
+                                    <option value="">Select Method</option>
+                                    <option value="container">Container Shipping</option>
+                                    <option value="roro">RoRo Shipping</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Container Options (shown when Container is selected) -->
+                    <div id="container-options" class="form-section" style="display: none;">
+                        <h3>Container Details</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Container Size *</label>
+                                <select id="container-size">
+                                    <option value="20ft">20ft (1-2 cars)</option>
+                                    <option value="40ft">40ft (3-4 cars)</option>
+                                    <option value="45ft">45ft (4-5 cars)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Container Type *</label>
+                                <select id="container-type">
+                                    <option value="fcl">FCL (Full Container Load)</option>
+                                    <option value="lcl">LCL (Less than Container Load)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Container Number</label>
+                                <input type="text" id="container-number" placeholder="e.g., MSCU1234567">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customer Information -->
+                    <div class="form-section">
+                        <h3>Customer Information</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Customer Name *</label>
+                                <input type="text" id="customer-name" required placeholder="Full Name">
+                            </div>
+                            <div class="form-group">
+                                <label>Email *</label>
+                                <input type="email" id="customer-email" required placeholder="customer@example.com">
+                            </div>
+                            <div class="form-group">
+                                <label>Phone *</label>
+                                <input type="tel" id="customer-phone" required placeholder="+1 234 567 8900">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group full-width">
+                                <label>Address</label>
+                                <textarea id="customer-address" rows="2" placeholder="Complete address"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Shipping Route -->
+                    <div class="form-section">
+                        <h3>Shipping Route</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Origin Port *</label>
+                                <select id="origin-port" required>
+                                    <option value="">Select Port</option>
+                                    <option value="Newark, NJ">Newark, NJ (USA)</option>
+                                    <option value="Los Angeles, CA">Los Angeles, CA (USA)</option>
+                                    <option value="Savannah, GA">Savannah, GA (USA)</option>
+                                    <option value="Houston, TX">Houston, TX (USA)</option>
+                                    <option value="Miami, FL">Miami, FL (USA)</option>
+                                    <option value="Montreal, QC">Montreal, QC (Canada)</option>
+                                    <option value="Vancouver, BC">Vancouver, BC (Canada)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Destination Port *</label>
+                                <select id="destination-port" required>
+                                    <option value="">Select Port</option>
+                                    <option value="Tema, Ghana">Tema, Ghana</option>
+                                    <option value="Lagos, Nigeria">Lagos, Nigeria</option>
+                                    <option value="Durban, South Africa">Durban, South Africa</option>
+                                    <option value="Southampton, UK">Southampton, UK</option>
+                                    <option value="Hamburg, Germany">Hamburg, Germany</option>
+                                    <option value="Antwerp, Belgium">Antwerp, Belgium</option>
+                                    <option value="Dubai, UAE">Dubai, UAE</option>
+                                    <option value="Jebel Ali, UAE">Jebel Ali, UAE</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>ETD (Estimated Departure)</label>
+                                <input type="date" id="etd-date">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vehicles -->
+                    <div class="form-section">
+                        <h3>Vehicles</h3>
+                        <div id="vehicles-container">
+                            <!-- Vehicles will be added here dynamically -->
+                        </div>
+                        <button type="button" class="btn btn-secondary" onclick="addVehicle()">
+                            ➕ Add Vehicle
+                        </button>
+                    </div>
+
+                    <!-- Cost Information -->
+                    <div class="form-section">
+                        <h3>Cost Information</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Shipping Cost (USD) *</label>
+                                <input type="number" id="shipping-cost" required step="0.01" placeholder="0.00">
+                            </div>
+                            <div class="form-group">
+                                <label>Port Fees (USD)</label>
+                                <input type="number" id="port-fees" step="0.01" placeholder="0.00" value="0">
+                            </div>
+                            <div class="form-group">
+                                <label>Insurance (USD)</label>
+                                <input type="number" id="insurance-cost" step="0.01" placeholder="0.00" value="0">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Other Fees (USD)</label>
+                                <input type="number" id="other-fees" step="0.01" placeholder="0.00" value="0">
+                            </div>
+                            <div class="form-group">
+                                <label class="total-label">Total Cost</label>
+                                <input type="text" id="total-cost" readonly class="total-field" value="$0.00">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Notes -->
+                    <div class="form-section">
+                        <h3>Additional Notes</h3>
+                        <textarea id="booking-notes" rows="4" placeholder="Any special instructions or notes..."></textarea>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="clearForm()">🔄 Clear Form</button>
+                        <button type="submit" class="btn btn-primary">💾 Save Booking</button>
+                        <button type="button" class="btn btn-success" onclick="generateBookingPDF()">📄 Save & Generate PDF</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- All Bookings Tab -->
+            <div id="bookings-tab" class="tab-pane">
+                <h2>📦 All Bookings</h2>
+                
+                <div class="search-bar">
+                    <input type="text" id="search-bookings" placeholder="🔍 Search by booking number, customer name, or destination..." onkeyup="filterBookings()">
+                    <select id="filter-method" onchange="filterBookings()">
+                        <option value="">All Methods</option>
+                        <option value="container">Container Only</option>
+                        <option value="roro">RoRo Only</option>
+                    </select>
+                </div>
+
+                <div id="bookings-list" class="bookings-list">
+                    <p class="empty-state">No bookings yet. Create your first booking!</p>
+                </div>
+            </div>
+
+            <!-- Cost Calculator Tab -->
+            <div id="calculator-tab" class="tab-pane">
+                <h2>💰 Shipping Cost Calculator</h2>
+                <p class="tab-description">Compare Container vs RoRo shipping costs</p>
+
+                <div class="calculator-grid">
+                    <!-- Calculator Input -->
+                    <div class="calculator-section">
+                        <h3>Shipment Details</h3>
+                        <div class="form-group">
+                            <label>Number of Vehicles</label>
+                            <input type="number" id="calc-vehicles" min="1" value="1" onchange="calculateCosts()">
+                        </div>
+                        <div class="form-group">
+                            <label>Origin Port</label>
+                            <select id="calc-origin" onchange="calculateCosts()">
+                                <option value="us-east">US East Coast</option>
+                                <option value="us-west">US West Coast</option>
+                                <option value="canada">Canada</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Destination Region</label>
+                            <select id="calc-destination" onchange="calculateCosts()">
+                                <option value="west-africa">West Africa</option>
+                                <option value="south-africa">South Africa</option>
+                                <option value="europe">Europe</option>
+                                <option value="middle-east">Middle East</option>
+                                <option value="asia">Asia</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- RoRo Estimate -->
+                    <div class="calculator-result roro-result">
+                        <h3>🚢 RoRo Shipping</h3>
+                        <div class="result-details">
+                            <div class="result-row">
+                                <span>Base Rate per Vehicle:</span>
+                                <span id="roro-base">$0</span>
+                            </div>
+                            <div class="result-row">
+                                <span>Port Fees:</span>
+                                <span id="roro-port">$0</span>
+                            </div>
+                            <div class="result-row">
+                                <span>Documentation:</span>
+                                <span id="roro-doc">$0</span>
+                            </div>
+                            <div class="result-row total">
+                                <span>Total Cost:</span>
+                                <span id="roro-total">$0</span>
+                            </div>
+                            <div class="result-info">
+                                <p><strong>✅ Advantages:</strong></p>
+                                <ul>
+                                    <li>Lower cost (30-50% cheaper)</li>
+                                    <li>Faster loading/unloading</li>
+                                    <li>Good for functional vehicles</li>
+                                </ul>
+                                <p><strong>❌ Limitations:</strong></p>
+                                <ul>
+                                    <li>No personal items allowed</li>
+                                    <li>Max 1/4 tank of fuel</li>
+                                    <li>Less protection</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Container Estimate -->
+                    <div class="calculator-result container-result">
+                        <h3>📦 Container Shipping</h3>
+                        <div class="result-details">
+                            <div class="result-row">
+                                <span>Container Size:</span>
+                                <span id="container-size-calc">20ft</span>
+                            </div>
+                            <div class="result-row">
+                                <span>Base Rate:</span>
+                                <span id="container-base">$0</span>
+                            </div>
+                            <div class="result-row">
+                                <span>Port Handling:</span>
+                                <span id="container-port">$0</span>
+                            </div>
+                            <div class="result-row">
+                                <span>Documentation:</span>
+                                <span id="container-doc">$0</span>
+                            </div>
+                            <div class="result-row total">
+                                <span>Total Cost:</span>
+                                <span id="container-total">$0</span>
+                            </div>
+                            <div class="result-info">
+                                <p><strong>✅ Advantages:</strong></p>
+                                <ul>
+                                    <li>Maximum security & protection</li>
+                                    <li>Can ship personal items</li>
+                                    <li>Good for non-functional vehicles</li>
+                                    <li>Better for luxury/classic cars</li>
+                                </ul>
+                                <p><strong>❌ Considerations:</strong></p>
+                                <ul>
+                                    <li>Higher cost</li>
+                                    <li>Longer handling time</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="calculator-recommendation">
+                    <h3>💡 Recommendation</h3>
+                    <div id="recommendation-text">Enter shipment details to see recommendation</div>
+                </div>
+            </div>
+
+            <!-- Vehicle Database Tab -->
+            <div id="vehicles-tab" class="tab-pane">
+                <h2>🚙 Vehicle Database</h2>
+                <p class="tab-description">Common vehicles with specifications for quick reference</p>
+
+                <div class="vehicle-database">
+                    <!-- Vehicle database will be populated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking Detail Modal -->
+    <div id="booking-modal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
